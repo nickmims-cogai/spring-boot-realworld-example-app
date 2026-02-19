@@ -2,6 +2,7 @@ package io.spring.infrastructure.service;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.spring.core.service.JwtService;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
 public class DefaultJwtService implements JwtService {
   private final SecretKey signingKey;
   private final SignatureAlgorithm signatureAlgorithm;
+  private final JwtParser jwtParser;
   private int sessionTime;
 
   @Autowired
@@ -26,6 +28,7 @@ public class DefaultJwtService implements JwtService {
     this.sessionTime = sessionTime;
     signatureAlgorithm = SignatureAlgorithm.HS512;
     this.signingKey = new SecretKeySpec(secret.getBytes(), signatureAlgorithm.getJcaName());
+    this.jwtParser = Jwts.parserBuilder().setSigningKey(signingKey).build();
   }
 
   @Override
@@ -40,8 +43,7 @@ public class DefaultJwtService implements JwtService {
   @Override
   public Optional<String> getSubFromToken(String token) {
     try {
-      Jws<Claims> claimsJws =
-          Jwts.parserBuilder().setSigningKey(signingKey).build().parseClaimsJws(token);
+      Jws<Claims> claimsJws = jwtParser.parseClaimsJws(token);
       return Optional.ofNullable(claimsJws.getBody().getSubject());
     } catch (Exception e) {
       return Optional.empty();
